@@ -249,8 +249,9 @@ int main(void) {
 
     SDL_Window *win = SDL_CreateWindow("Visible Intel 8080 Microprocessor - 1-Min RTC",
                                        SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
-                                       1340, 720, SDL_WINDOW_SHOWN);
+                                       1340, 720, SDL_WINDOW_MAXIMIZED | SDL_WINDOW_RESIZABLE);
     SDL_Renderer *ren = SDL_CreateRenderer(win, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
+    SDL_RenderSetLogicalSize(ren, 1340, 720);
 
     TTF_Font *font      = TTF_OpenFont(FONT_PATH, 16);
     TTF_Font *font_bold = TTF_OpenFont(FONT_BOLD_PATH, 16);
