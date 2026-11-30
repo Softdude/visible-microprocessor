@@ -45,8 +45,6 @@ void format_mem_row(const CPU8080 *cpu, uint16_t addr, char *buf, size_t len) {
         case 0x21: snprintf(buf, len, "LXI H, %04XH", w); break;
         case 0x23: snprintf(buf, len, "INX H"); break;
         case 0x31: snprintf(buf, len, "LXI SP, %04XH", w); break;
-        case 0x32: { uint16_t a = (uint16_t)cpu->mem[cpu->PC] | ((uint16_t)cpu->mem[(cpu->PC+1)&MEM_MASK]<<8); cpu->ADDR_LATCH = a; cpu->DATA_LATCH = cpu->A; cpu->mem[a] = cpu->A; cpu->PC = (cpu->PC + 2) & MEM_MASK; cpu->changed_mask |= BLK_ADDRBUF | BLK_DATABUF; break; }
-        case 0x3A: { uint16_t a = (uint16_t)cpu->mem[cpu->PC] | ((uint16_t)cpu->mem[(cpu->PC+1)&MEM_MASK]<<8); cpu->ADDR_LATCH = a; cpu->DATA_LATCH = cpu->mem[a]; cpu->A = cpu->mem[a]; cpu->PC = (cpu->PC + 2) & MEM_MASK; cpu->changed_mask |= BLK_ACC | BLK_ADDRBUF | BLK_DATABUF; break; }
         case 0x34: snprintf(buf, len, "INR M"); break;
         case 0x36: snprintf(buf, len, "MVI M, %02XH", d1); break;
         case 0x3E: snprintf(buf, len, "MVI A, %02XH", d1); break;
@@ -117,8 +115,6 @@ static void build_microsteps(CPU8080 *cpu) {
             add_u(cpu, "M3: READ HIGH (W)", "PC+2 -> AddrBuf; High Byte -> WZ.W -> Reg/PC",
                   BLK_PC | BLK_ADDRBUF | BLK_DATABUF | BLK_IBUS | BLK_WZ | BLK_HL | BLK_SP, STB_DBIN | STB_PC_INC, d2, true, 3);
             break;
-        case 0x32: { uint16_t a = (uint16_t)cpu->mem[cpu->PC] | ((uint16_t)cpu->mem[(cpu->PC+1)&MEM_MASK]<<8); cpu->ADDR_LATCH = a; cpu->DATA_LATCH = cpu->A; cpu->mem[a] = cpu->A; cpu->PC = (cpu->PC + 2) & MEM_MASK; cpu->changed_mask |= BLK_ADDRBUF | BLK_DATABUF; break; }
-        case 0x3A: { uint16_t a = (uint16_t)cpu->mem[cpu->PC] | ((uint16_t)cpu->mem[(cpu->PC+1)&MEM_MASK]<<8); cpu->ADDR_LATCH = a; cpu->DATA_LATCH = cpu->mem[a]; cpu->A = cpu->mem[a]; cpu->PC = (cpu->PC + 2) & MEM_MASK; cpu->changed_mask |= BLK_ACC | BLK_ADDRBUF | BLK_DATABUF; break; }
         case 0x34:
             add_u(cpu, "M2: MEM READ (HL)", "HL -> AddrBuf; DBIN loads Mem[HL] -> TMP",
                   BLK_HL | BLK_ADDRBUF | BLK_DATABUF | BLK_IBUS | BLK_TMP, STB_DBIN, cpu->mem[hl & MEM_MASK], true, 3);
