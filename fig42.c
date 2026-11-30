@@ -129,7 +129,7 @@ void render_fig42(SDL_Renderer *ren, TTF_Font *f_sm, TTF_Font *f_bd, TTF_Font *f
     bool flash = strobe_beat && (flash_age_ms < 240);
     char b_hi[16], b_lo[16], b_dat[16], lbl[64], lbl2[64];
 
-    char rtc2; snprintf(rtc2, sizeof(rtc2), "RTC CLOCK: %02d:%02d", cpu->mem[0x8001], cpu->mem[0x8000]); txt_at(ren, f_lg, rtc2, 1650, 10, (SDL_Color){ 255, 195, 50, 255 });
+    char rtc2[sizeof(void*)*4]; snprintf(rtc2, sizeof(rtc2), "RTC CLOCK: %02d:%02d", cpu->mem[0x8001], cpu->mem[0x8000]); txt_at(ren, f_lg, rtc2, 1650, 10, (SDL_Color){ 255, 195, 50, 255 });
     txt_at(ren, f_lg, "INTEL 8080 FUNCTIONAL BLOCK DIAGRAM (PAGE 4-2) - BUS SETUP & LATCH STROBE MONITOR", 24, 10, (SDL_Color){ 110, 200, 255, 255 });
     SDL_SetRenderDrawColor(ren, 90, 108, 132, 255);
     SDL_RenderDrawRect(ren, &(SDL_Rect){ 430, 42, 1465, 830 });
