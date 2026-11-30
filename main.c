@@ -91,7 +91,7 @@ int main(void) {
     CPU8080 cpu;
     load_program_file(&cpu, "program.hex");
 
-    bool running = true, auto_run = false, micro_mode = true, port_int_en = true, show_hw_view = false;
+    bool running = true, auto_run = false, micro_mode = true, port_int_en = true, show_hw_view = false, strobe_beat = false; uint32_t flash_ms = 0;
     uint32_t last_step_ms = SDL_GetTicks(), last_rtc_ms = SDL_GetTicks();
     SDL_Color c_bg = { 18, 22, 28, 255 }, c_panel = { 26, 31, 40, 255 }, c_border = { 65, 75, 92, 255 };
     SDL_Color c_title = { 110, 200, 255, 255 }, c_text = { 225, 232, 240, 255 }, c_muted = { 130, 142, 160, 255 };
@@ -233,8 +233,8 @@ int main(void) {
                  "[SPACE] Step  [TAB] Flip Screen  [M] Micro/Inst  [R] Run/Pause(%s)  [T] RTC(RST1)  [1-8] InPort(RST2)  [I] PortInt  [L] Reload program.hex  [Q] Quit",
                  auto_run ? "ON" : "OFF");
         draw_text(ren1, font, line, 18, 862, c_muted);
-        if (show_hw_view) render_fig42(ren1, font, font_bold, font_hdr, &cpu); else SDL_RenderPresent(ren1);
-        render_fig42(ren2, font, font_bold, font_hdr, &cpu);
+        if (show_hw_view) render_fig42(ren1, font, font_bold, font_hdr, &cpu, strobe_beat, SDL_GetTicks() - flash_ms); else SDL_RenderPresent(ren1);
+        render_fig42(ren2, font, font_bold, font_hdr, &cpu, strobe_beat, SDL_GetTicks() - flash_ms);
     }
 
     TTF_CloseFont(font); TTF_CloseFont(font_bold); TTF_CloseFont(font_hdr); TTF_CloseFont(font_clk);
