@@ -26,7 +26,7 @@ bool load_program_file(CPU8080 *cpu, const char *filename) {
         char *col = strchr(line, ':');
         if (!col) continue;
         *col = '\0';
-        uint16_t addr = (uint16_t)strtoul(line, NULL, 16) & MEM_MASK;
+        char *ap = col - 1; while (ap > line && isxdigit((unsigned char)*(ap-1))) ap--; uint16_t addr = (uint16_t)strtoul(ap, NULL, 16) & MEM_MASK;
         if (saved[0]) snprintf(cpu->line_comment[addr], 64, "%s", saved);
         for (char *tok = strtok(col + 1, " \t\r\n"); tok; tok = strtok(NULL, " \t\r\n")) {
             cpu->mem[addr & MEM_MASK] = (uint8_t)strtoul(tok, NULL, 16);
@@ -151,7 +151,7 @@ static void build_microsteps(CPU8080 *cpu) {
             add_u(cpu, "M3: IN PORT", "IN_PORT -> Data Bus -> ACC",
                   BLK_IOPORT | BLK_DATABUF | BLK_IBUS | BLK_ACC, STB_INP | STB_DBIN, cpu->IN_PORT, true, 3);
             break;
-        case 0xC5: case 0xE5: case 0xF5:
+        case 0xC5: strcpy(cpu->stack_tag[(cpu->SP-1)&0xFFFF], "B"); strcpy(cpu->stack_tag[(cpu->SP-2)&0xFFFF], "C"); case 0xE5: strcpy(cpu->stack_tag[(cpu->SP-1)&0xFFFF], "H"); strcpy(cpu->stack_tag[(cpu->SP-2)&0xFFFF], "L"); case 0xF5: strcpy(cpu->stack_tag[(cpu->SP-1)&0xFFFF], "A"); strcpy(cpu->stack_tag[(cpu->SP-2)&0xFFFF], "PSW");
             add_u(cpu, "M2/M3: PUSH REG", "SP-2 -> AddrBuf; WR' pushes Pair to Stack",
                   BLK_SP | BLK_ADDRBUF | BLK_DATABUF | BLK_IBUS | BLK_ACC | BLK_BC | BLK_HL, STB_WR, cpu->A, true, 6);
             break;
@@ -202,7 +202,7 @@ static void execute_architectural_op(CPU8080 *cpu) {
         case 0xC1: { uint16_t v = pop16(cpu); cpu->C = v & 0xFF; cpu->B = v >> 8; cpu->changed_mask |= BLK_BC | BLK_SP; break; }
         case 0xC2: cpu->Z = cpu->mem[cpu->PC & MEM_MASK]; cpu->W = cpu->mem[(cpu->PC + 1) & MEM_MASK]; cpu->PC = (cpu->PC + 2) & MEM_MASK; if (!cpu->Z_FLAG) cpu->PC = (((uint16_t)cpu->W << 8) | cpu->Z) & MEM_MASK; cpu->changed_mask |= BLK_WZ; break;
         case 0xC3: cpu->Z = cpu->mem[cpu->PC & MEM_MASK]; cpu->W = cpu->mem[(cpu->PC + 1) & MEM_MASK]; cpu->PC = (((uint16_t)cpu->W << 8) | cpu->Z) & MEM_MASK; cpu->changed_mask |= BLK_WZ; break;
-        case 0xC5: push16(cpu, ((uint16_t)cpu->B << 8) | cpu->C); cpu->changed_mask |= BLK_SP; break;
+        case 0xC5: strcpy(cpu->stack_tag[(cpu->SP-1)&0xFFFF], "B"); strcpy(cpu->stack_tag[(cpu->SP-2)&0xFFFF], "C"); push16(cpu, ((uint16_t)cpu->B << 8) | cpu->C); cpu->changed_mask |= BLK_SP; break;
         case 0xC6: { uint8_t imm = cpu->mem[cpu->PC & MEM_MASK]; cpu->TMP = imm; cpu->PC = (cpu->PC + 1) & MEM_MASK; uint16_t s = cpu->A + imm; cpu->CY = s > 0xFF; cpu->AC = ((cpu->A & 0x0F) + (imm & 0x0F)) > 0x0F; cpu->A = s & 0xFF; update_szp(cpu, cpu->A); cpu->changed_mask |= BLK_ACC | BLK_TMP | BLK_FLAGS; break; }
         case 0xC9: cpu->PC = pop16(cpu) & MEM_MASK; cpu->changed_mask |= BLK_SP; break;
         case 0xCA: cpu->Z = cpu->mem[cpu->PC & MEM_MASK]; cpu->W = cpu->mem[(cpu->PC + 1) & MEM_MASK]; cpu->PC = (cpu->PC + 2) & MEM_MASK; if (cpu->Z_FLAG) cpu->PC = (((uint16_t)cpu->W << 8) | cpu->Z) & MEM_MASK; cpu->changed_mask |= BLK_WZ; break;
@@ -211,10 +211,10 @@ static void execute_architectural_op(CPU8080 *cpu) {
         case 0xDA: cpu->Z = cpu->mem[cpu->PC & MEM_MASK]; cpu->W = cpu->mem[(cpu->PC + 1) & MEM_MASK]; cpu->PC = (cpu->PC + 2) & MEM_MASK; if (cpu->CY) cpu->PC = (((uint16_t)cpu->W << 8) | cpu->Z) & MEM_MASK; cpu->changed_mask |= BLK_WZ; break;
         case 0xDB: cpu->PC = (cpu->PC + 1) & MEM_MASK; cpu->A = cpu->IN_PORT; cpu->DATA_LATCH = cpu->IN_PORT; cpu->IN_PORT = 0; cpu->changed_mask |= BLK_ACC | BLK_IOPORT; break;
         case 0xE1: { uint16_t v = pop16(cpu); cpu->L = v & 0xFF; cpu->H = v >> 8; cpu->changed_mask |= BLK_HL | BLK_SP; break; }
-        case 0xE5: push16(cpu, hl); cpu->changed_mask |= BLK_SP; break;
+        case 0xE5: strcpy(cpu->stack_tag[(cpu->SP-1)&0xFFFF], "H"); strcpy(cpu->stack_tag[(cpu->SP-2)&0xFFFF], "L"); push16(cpu, hl); cpu->changed_mask |= BLK_SP; break;
         case 0xE6: { uint8_t imm = cpu->mem[cpu->PC & MEM_MASK]; cpu->TMP = imm; cpu->PC = (cpu->PC + 1) & MEM_MASK; cpu->A &= imm; cpu->CY = false; cpu->AC = true; update_szp(cpu, cpu->A); cpu->changed_mask |= BLK_ACC | BLK_TMP | BLK_FLAGS; break; }
         case 0xF1: { uint16_t v = pop16(cpu); unpack_psw(cpu, v & 0xFF); cpu->A = v >> 8; cpu->changed_mask |= BLK_ACC | BLK_FLAGS | BLK_SP; break; }
-        case 0xF5: push16(cpu, ((uint16_t)cpu->A << 8) | pack_psw(cpu)); cpu->changed_mask |= BLK_SP; break;
+        case 0xF5: strcpy(cpu->stack_tag[(cpu->SP-1)&0xFFFF], "A"); strcpy(cpu->stack_tag[(cpu->SP-2)&0xFFFF], "PSW"); push16(cpu, ((uint16_t)cpu->A << 8) | pack_psw(cpu)); cpu->changed_mask |= BLK_SP; break;
         case 0xFB: cpu->INTE = true; break;
         case 0xFE: { uint8_t imm = cpu->mem[cpu->PC & MEM_MASK]; cpu->TMP = imm; cpu->PC = (cpu->PC + 1) & MEM_MASK; uint8_t res = cpu->A - imm; cpu->CY = cpu->A < imm; cpu->AC = (cpu->A & 0x0F) >= (imm & 0x0F); update_szp(cpu, res); cpu->changed_mask |= BLK_TMP | BLK_FLAGS; break; }
         default: break;

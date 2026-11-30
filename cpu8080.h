@@ -5,17 +5,17 @@
 #include <stdint.h>
 #include <stddef.h>
 
-#define MEM_SIZE      2048
-#define MEM_MASK      0x07FF
+#define MEM_SIZE 65536
+#define MEM_MASK 0xFFFF
 #define ADDR_RST0     0x0000
 #define ADDR_RST1     0x0008
 #define ADDR_RST2     0x0010
 #define ADDR_HANDLERS 0x0040
 #define ADDR_MAIN     0x0100
-#define ADDR_MINUTES  0x0200
-#define ADDR_HOURS    0x0201
-#define ADDR_COINS    0x0202
-#define STACK_TOP     0x07FF
+#define ADDR_MINUTES 0x8000
+#define ADDR_HOURS 0x8001
+#define ADDR_COINS 0x8002
+#define STACK_TOP 0xFFFF
 
 /* Fig. 4-2 Internal Blocks & Register Highlights */
 enum {
@@ -71,7 +71,7 @@ typedef struct {
     uint16_t changed_mask; /* Newly latched register highlight */
     uint64_t t_states;
     uint8_t mem[MEM_SIZE];
-    char line_comment[MEM_SIZE][48];
+    char line_comment[MEM_SIZE][48]; char stack_tag[MEM_SIZE][8];
     MicroStep usteps[6];
     int ustep_count;
     int ustep_idx;

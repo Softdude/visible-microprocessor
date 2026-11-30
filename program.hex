@@ -1,95 +1,104 @@
-; ============================================================================
-; Intel 8080 External Program Image (program.hex)
-; Edit anytime and press [L] in vis8080 to reload live!
-; ============================================================================
+; --- DECLARED BIT MASKS & CONSTANTS (EQU) ---
+cents5  EQU  01H        ; Bit D0: Nickel = 5c
+cents10 EQU  02H        ; Bit D1: Dime = 10c
+cents25 EQU  04H        ; Bit D2: Quarter = 25c
+buck    EQU  08H        ; Bit D3: Dollar = 100c
+disp    EQU  01H        ; Out Bit D0: Dispense
+stack   EQU  0FFFFH     ; Top of Stack
 
-; --- INTERRUPT VECTOR TABLE (8 bytes per RST vector: 0000H - 003FH) ---
-0000: C3 00 01          ; RST 0 (0000H): Reset / Initialization -> JMP 0100H
-0008: C3 40 00          ; RST 1 (0008H): 1-Min Real-Time Clock   -> JMP 0040H
-0010: C3 68 00          ; RST 2 (0010H): Coin / Input Port (1-8) -> JMP 0068H
+; --- DECLARED RAM VARIABLES (8000H+) ---
+minutes EQU  8000H
+hours   EQU  8001H
+coins   EQU  8002H
+flavor  EQU  8003H
+change  EQU  8004H
 
-; --- RST 1 HANDLER: 1-MINUTE REAL-TIME CLOCK (0040H) ---
-0040: F5                ; PUSH PSW
+; --- INTERRUPT VECTORS ---
+0000: C3 00 01          ; JMP  init
+0008: C3 40 00          ; JMP  ticktok
+0010: C3 68 00          ; JMP  newcoin
+
+; --- RST 1: 1-MIN CLOCK (0040H) ---
+ticktok 0040: F5        ; PUSH PSW
 0041: E5                ; PUSH H
-0042: 21 00 02          ; LXI H, 0200H (Point to RTC_MINUTES)
-0045: 34                ; INR M        (Minutes++)
-0046: 7E                ; MOV A, M
-0047: FE 3C             ; CPI 3CH      (60 minutes?)
-0049: C2 5B 00          ; JNZ 005BH    (If < 60, jump to RTC_DONE)
-004C: 36 00             ; MVI M, 00H   (Minutes = 0)
-004E: 23                ; INX H        (Point to RTC_HOURS at 0201H)
-004F: 34                ; INR M        (Hours++)
-0050: 7E                ; MOV A, M
-0051: FE 18             ; CPI 18H      (24 hours?)
-0053: C2 5B 00          ; JNZ 005BH    (If < 24, jump to RTC_DONE)
-0056: 36 00             ; MVI M, 00H   (Hours = 0)
-0058: 00 00 00          ; NOP padding
-005B: E1                ; RTC_DONE: POP H
-005C: F1                ; POP PSW
+0042: 21 00 80          ; LXI  H, minutes
+0045: 34                ; INR  M
+0046: 7E                ; MOV  A, M
+0047: FE 3C             ; CPI  3CH
+0049: C2 5B 00          ; JNZ  rtcdone
+004C: 36 00             ; MVI  M, 00H
+004E: 23                ; INX  H
+004F: 34                ; INR  M
+0050: 7E                ; MOV  A, M
+0051: FE 18             ; CPI  18H
+0053: C2 5B 00          ; JNZ  rtcdone
+0056: 36 00             ; MVI  M, 00H
+0058: 00 00 00          ; NOP
+rtcdone 005B: E1        ; POP  H
+005C: F1                ; POP  PSW
 005D: FB                ; EI
 005E: C9                ; RET
 
-; --- RST 2 HANDLER: COIN / SODA MACHINE INPUT PORT (0068H) ---
-; Bit D0 (Key 1)=5c, D1 (Key 2)=10c, D2 (Key 3)=25c, D3 (Key 4)=100c
-; Vend price = 50c (32H). Outputs bit D0 on OUT 00H when >= 50c!
-0068: F5                ; PUSH PSW
+; --- RST 2: COIN HANDLER (0068H) ---
+newcoin 0068: F5        ; PUSH PSW
 0069: C5                ; PUSH B
 006A: E5                ; PUSH H
-006B: DB 00             ; IN 00H       (Read 8-bit Input Port into A & clear strobe)
-006D: 47                ; MOV B, A     (Save input bits in B)
-006E: 21 02 02          ; LXI H, 0202H (Point to COIN_CENTS variable)
-0071: 78                ; MOV A, B
-0072: E6 01             ; ANI 01H      (Bit D0: Nickel = 5c?)
-0074: CA 7C 00          ; JZ 007CH
-0077: 7E                ; MOV A, M
-0078: C6 05             ; ADI 05H      (Add 5 cents)
-007A: 77                ; MOV M, A
+006B: DB 00             ; IN   00H
+nickle  006D: 47        ; MOV  B, A
+006E: 21 02 80          ; LXI  H, coins
+0071: 78                ; MOV  A, B
+0072: E6 01             ; ANI  cents5
+0074: CA 7C 00          ; JZ   dime
+0077: 7E                ; MOV  A, M
+0078: C6 05             ; ADI  05H
+007A: 77                ; MOV  M, A
 007B: 00                ; NOP
-007C: 78                ; MOV A, B
-007D: E6 02             ; ANI 02H      (Bit D1: Dime = 10c?)
-007F: CA 87 00          ; JZ 0087H
-0082: 7E                ; MOV A, M
-0083: C6 0A             ; ADI 0AH      (Add 10 cents)
-0085: 77                ; MOV M, A
+dime    007C: 78        ; MOV  A, B
+007D: E6 02             ; ANI  cents10
+007F: CA 87 00          ; JZ   quarter
+0082: 7E                ; MOV  A, M
+0083: C6 0A             ; ADI  0AH
+0085: 77                ; MOV  M, A
 0086: 00                ; NOP
-0087: 78                ; MOV A, B
-0088: E6 04             ; ANI 04H      (Bit D2: Quarter = 25c?)
-008A: CA 92 00          ; JZ 0092H
-008D: 7E                ; MOV A, M
-008E: C6 19             ; ADI 19H      (Add 25 cents)
-0090: 77                ; MOV M, A
+quarter 0087: 78        ; MOV  A, B
+0088: E6 04             ; ANI  cents25
+008A: CA 92 00          ; JZ   dollar
+008D: 7E                ; MOV  A, M
+008E: C6 19             ; ADI  19H
+0090: 77                ; MOV  M, A
 0091: 00                ; NOP
-0092: 78                ; MOV A, B
-0093: E6 08             ; ANI 08H      (Bit D3: Dollar = 100c?)
-0095: CA 9D 00          ; JZ 009DH
-0098: 7E                ; MOV A, M
-0099: C6 64             ; ADI 64H      (Add 100 cents)
-009B: 77                ; MOV M, A
+dollar  0092: 78        ; MOV  A, B
+0093: E6 08             ; ANI  buck
+0095: CA 9D 00          ; JZ   balchk
+0098: 7E                ; MOV  A, M
+0099: C6 64             ; ADI  64H
+009B: 77                ; MOV  M, A
 009C: 00                ; NOP
-009D: 7E                ; MOV A, M     (Load accumulated cents)
-009E: FE 32             ; CPI 32H      (Compare with 50 cents = 32H)
-00A0: DA AC 00          ; JC 00ACH     (If < 50c, wait for more coins)
-00A3: D6 32             ; SUI 32H      (Subtract 50c price, leaving change in A)
-00A5: 77                ; MOV M, A     (Store remaining credit/change)
-00A6: 3E 01             ; MVI A, 01H   (Turn ON Output Bit D0: DISPENSE)
-00A8: D3 00             ; OUT 00H      (Latch A onto 8-bit Output Port)
+balchk  009D: 7E        ; MOV  A, M
+009E: FE 32             ; CPI  32H
+00A0: DA AC 00          ; JC   coindon
+00A3: D6 32             ; SUI  32H
+00A5: 77                ; MOV  M, A
+00A6: 3E 01             ; MVI  A, disp
+00A8: D3 00             ; OUT  00H
 00AA: 00 00             ; NOP
-00AC: E1                ; COIN_DONE: POP H
-00AD: C1                ; POP B
-00AE: F1                ; POP PSW
+coindon 00AC: E1        ; POP  H
+00AD: C1                ; POP  B
+00AE: F1                ; POP  PSW
 00AF: FB                ; EI
 00B0: C9                ; RET
 
-; --- MAIN INITIALIZATION & IDLE LOOP (0100H) ---
-0100: 31 FF 07          ; LXI SP, 07FFH (Initialize Stack Pointer at 07FFH)
-0103: 3E 00             ; MVI A, 00H
-0105: D3 00             ; OUT 00H       (Clear Output Port indicators)
-0107: FB                ; EI            (Enable Interrupts)
-0108: 76                ; HLT           (Wait for RST 1 Clock or RST 2 Coin)
-0109: C3 07 01          ; JMP 0107H     (Re-enable interrupts and halt)
+; --- MAIN INIT (0100H) ---
+init    0100: 31 FF FF  ; LXI  SP, stack
+0103: 3E 00             ; MVI  A, 00H
+0105: D3 00             ; OUT  00H
+0107: FB                ; EI
+0108: 76                ; HLT
+0109: C3 07 01          ; JMP  0107H
 
-; --- DATA VARIABLES (0200H+) ---
-0200: 3A                ; RTC_MINUTES = 58 (0x3A)
-0201: 0B                ; RTC_HOURS   = 11 (0x0B)
-0202: 00                ; COIN_CENTS  = 00
-
+; --- RAM VARIABLES (8000H+) ---
+minutes 8000: 3A        ; 58
+hours   8001: 0B        ; 11
+coins   8002: 00        ; 00
+flavor  8003: 00        ; 00
+change  8004: 00        ; 00
