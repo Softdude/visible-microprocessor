@@ -17,111 +17,107 @@ coins   EQU  8002H
 flavor  EQU  8003H
 change  EQU  8004H
 
-; --- INTERRUPT VECTOR TABLE ---
-0000: C3 00 02          ; JMP  init
-0008: C3 40 00          ; JMP  ticktok
-0010: C3 68 00          ; JMP  newcoin
+; --- INTERRUPT VECTORS ---
+0000: C3 40 00          ; JMP  init
+0008: C3 20 01          ; JMP  ticktok
 
-; --- RST 1: 1-MIN CLOCK (0040H) ---
-ticktok 0040: F5        ; PUSH PSW
-0041: E5                ; PUSH H
-0042: 21 00 80          ; LXI  H, minutes
-0045: 34                ; INR  M
-0046: 7E                ; MOV  A, M
-0047: FE 3C             ; CPI  3CH
-0049: C2 5B 00          ; JNZ  rtcdone
-004C: 36 00             ; MVI  M, 00H
-004E: 23                ; INX  H
-004F: 34                ; INR  M
-0050: 7E                ; MOV  A, M
-0051: FE 18             ; CPI  18H
-0053: C2 5B 00          ; JNZ  rtcdone
-0056: 36 00             ; MVI  M, 00H
-rtcdone 005B: E1        ; POP  H
-005C: F1                ; POP  PSW
-005D: FB                ; EI
-005E: C9                ; RET
-
-; --- RST 2: COIN & BUTTON HANDLER (0068H) ---
-newcoin 0068: F5        ; PUSH PSW
-0069: C5                ; PUSH B
-006A: E5                ; PUSH H
-006B: DB 00             ; IN   00H
-006D: 47                ; MOV  B, A
-006E: 21 02 80          ; LXI  H, coins
-nickle  0071: 78        ; MOV  A, B
-0072: E6 01             ; ANI  cents5
-0074: CA 7C 00          ; JZ   dime
-0077: 7E                ; MOV  A, M
-0078: C6 05             ; ADI  05H
-007A: 77                ; MOV  M, A
-dime    007C: 78        ; MOV  A, B
-007D: E6 02             ; ANI  cents10
-007F: CA 87 00          ; JZ   quarter
-0082: 7E                ; MOV  A, M
-0083: C6 0A             ; ADI  0AH
-0085: 77                ; MOV  M, A
-quarter 0087: 78        ; MOV  A, B
-0088: E6 04             ; ANI  cents25
-008A: CA 92 00          ; JZ   dollar
+; --- MAIN POLLING SODA MACHINE (0040H - 011FH) ---
+init    0040: 31 FF FF  ; LXI  SP, stack
+0043: 3E 00             ; MVI  A, 00H
+0045: D3 00             ; OUT  00H
+0047: FB                ; EI
+poll    0048: DB 00     ; IN   00H
+004A: B7                ; ORA  A
+004B: CA 48 00          ; JZ   poll
+004E: 47                ; MOV  B, A
+004F: 21 02 80          ; LXI  H, coins
+nickle  0052: 78        ; MOV  A, B
+0053: E6 01             ; ANI  cents5
+0055: CA 5D 00          ; JZ   dime
+0058: 7E                ; MOV  A, M
+0059: C6 05             ; ADI  05H
+005B: 77                ; MOV  M, A
+dime    005D: 78        ; MOV  A, B
+005E: E6 02             ; ANI  cents10
+0060: CA 68 00          ; JZ   quarter
+0063: 7E                ; MOV  A, M
+0064: C6 0A             ; ADI  0AH
+0066: 77                ; MOV  M, A
+quarter 0068: 78        ; MOV  A, B
+0069: E6 04             ; ANI  cents25
+006B: CA 73 00          ; JZ   dollar
+006E: 7E                ; MOV  A, M
+006F: C6 19             ; ADI  19H
+0071: 77                ; MOV  M, A
+dollar  0073: 78        ; MOV  A, B
+0074: E6 08             ; ANI  buck
+0076: CA 7E 00          ; JZ   btnchk
+0079: 7E                ; MOV  A, M
+007A: C6 64             ; ADI  64H
+007C: 77                ; MOV  M, A
+btnchk  007E: 78        ; MOV  A, B
+007F: E6 80             ; ANI  coinret
+0081: C2 A8 00          ; JNZ  refund
+0084: 78                ; MOV  A, B
+0085: E6 70             ; ANI  70H
+0087: CA 48 00          ; JZ   poll
+008A: 32 03 80          ; STA  flavor
 008D: 7E                ; MOV  A, M
-008E: C6 19             ; ADI  19H
-0090: 77                ; MOV  M, A
-dollar  0092: 78        ; MOV  A, B
-0093: E6 08             ; ANI  buck
-0095: CA 9D 00          ; JZ   btnchk
-0098: 7E                ; MOV  A, M
-0099: C6 64             ; ADI  64H
-009B: 77                ; MOV  M, A
-btnchk  009D: 78        ; MOV  A, B
-009E: E6 80             ; ANI  coinret
-00A0: C2 D0 00          ; JNZ  refund
-00A3: 78                ; MOV  A, B
-00A4: E6 70             ; ANI  70H
-00A6: CA 0D 01          ; JZ   coindon
-00A9: 32 03 80          ; STA  flavor
-00AC: 7E                ; MOV  A, M
-00AD: FE 32             ; CPI  price
-00AF: DA 0D 01          ; JC   coindon
-vend    00B2: D6 32     ; SUI  price
-00B4: 77                ; MOV  M, A
-00B5: 3A 03 80          ; LDA  flavor
-00B8: D3 00             ; OUT  00H
-00BA: 7E                ; MOV  A, M
-00BB: 32 04 80          ; STA  change
-00BE: 36 00             ; MVI  M, 00H
-00C0: C3 D8 00          ; JMP  makchg
-refund  00D0: 7E        ; MOV  A, M
-00D1: 32 04 80          ; STA  change
-00D4: 36 00             ; MVI  M, 00H
-makchg  00D8: 3A 04 80  ; LDA  change
-00DB: FE 19             ; CPI  19H
-chg10   00EC: FE 0A     ; CPI  0AH
-00EE: DA FE 00          ; JC   chg05
-00F1: D6 0A             ; SUI  0AH
-00F3: 32 04 80          ; STA  change
-00F6: 3E 20             ; MVI  A, 20H
-00F8: D3 00             ; OUT  00H
-00FA: C3 D8 00          ; JMP  makchg
-chg05   00FE: FE 05     ; CPI  05H
-0100: DA 0D 01          ; JC   coindon
-0103: D6 05             ; SUI  05H
-0105: 32 04 80          ; STA  change
-0108: 3E 10             ; MVI  A, 10H
-010A: D3 00             ; OUT  00H
-coindon 010D: E1        ; POP  H
-010E: C1                ; POP  B
-010F: F1                ; POP  PSW
-0110: FB                ; EI
-0111: C9                ; RET
+008E: FE 32             ; CPI  price
+0090: DA 48 00          ; JC   poll
+vend    0093: D6 32     ; SUI  price
+0095: 77                ; MOV  M, A
+0096: 3A 03 80          ; LDA  flavor
+0099: D3 00             ; OUT  00H
+009B: 7E                ; MOV  A, M
+009C: 32 04 80          ; STA  change
+009F: 36 00             ; MVI  M, 00H
+00A1: C3 B0 00          ; JMP  makchg
+refund  00A8: 7E        ; MOV  A, M
+00A9: 32 04 80          ; STA  change
+00AC: 36 00             ; MVI  M, 00H
+makchg  00B0: 3A 04 80  ; LDA  change
+00B3: FE 19             ; CPI  19H
+00B5: DA C4 00          ; JC   chg10
+00B8: D6 19             ; SUI  19H
+00BA: 32 04 80          ; STA  change
+00BD: 3E 40             ; MVI  A, 40H
+00BF: D3 00             ; OUT  00H
+00C1: C3 B0 00          ; JMP  makchg
+chg10   00C4: FE 0A     ; CPI  0AH
+00C6: DA D6 00          ; JC   chg05
+00C9: D6 0A             ; SUI  0AH
+00CB: 32 04 80          ; STA  change
+00CE: 3E 20             ; MVI  A, 20H
+00D0: D3 00             ; OUT  00H
+00D2: C3 B0 00          ; JMP  makchg
+chg05   00D6: FE 05     ; CPI  05H
+00D8: DA 48 00          ; JC   poll
+00DB: D6 05             ; SUI  05H
+00DD: 32 04 80          ; STA  change
+00E0: 3E 10             ; MVI  A, 10H
+00E2: D3 00             ; OUT  00H
+00E4: C3 48 00          ; JMP  poll
 
-; --- MAIN INIT (0200H) ---
-init    0200: 31 FF FF  ; LXI  SP, stack
-0203: 3E 00             ; MVI  A, 00H
-0205: D3 00             ; OUT  00H
-0207: FB                ; EI
-0208: 76                ; HLT
-0209: C3 07 02          ; JMP  0207H
+; --- TRAILING RTC INTERRUPT HANDLER (0120H) ---
+ticktok 0120: F5        ; PUSH PSW
+0121: E5                ; PUSH H
+0122: 21 00 80          ; LXI  H, minutes
+0125: 34                ; INR  M
+0126: 7E                ; MOV  A, M
+0127: FE 3C             ; CPI  3CH
+0129: C2 3B 01          ; JNZ  rtcdone
+012C: 36 00             ; MVI  M, 00H
+012E: 23                ; INX  H
+0130: 34                ; INR  M
+0131: 7E                ; MOV  A, M
+0132: FE 18             ; CPI  18H
+0134: C2 3B 01          ; JNZ  rtcdone
+0137: 36 00             ; MVI  M, 00H
+rtcdone 013B: E1        ; POP  H
+013C: F1                ; POP  PSW
+013D: FB                ; EI
+013E: C9                ; RET
 
 ; --- RAM VARIABLES (8000H+) ---
 minutes 8000: 3A        ; 58
