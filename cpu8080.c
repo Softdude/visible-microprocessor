@@ -45,6 +45,8 @@ void format_mem_row(const CPU8080 *cpu, uint16_t addr, char *buf, size_t len) {
         case 0x21: snprintf(buf, len, "LXI H, %04XH", w); break;
         case 0x23: snprintf(buf, len, "INX H"); break;
         case 0x31: snprintf(buf, len, "LXI SP, %04XH", w); break;
+        case 0x32: { uint16_t a = (uint16_t)cpu->mem[cpu->PC] | ((uint16_t)cpu->mem[(cpu->PC+1)&MEM_MASK]<<8); cpu->ADDR_LATCH = a; cpu->DATA_LATCH = cpu->A; cpu->mem[a] = cpu->A; cpu->PC = (cpu->PC + 2) & MEM_MASK; cpu->changed_mask |= BLK_ADDRBUF | BLK_DATABUF; break; }
+        case 0x3A: { uint16_t a = (uint16_t)cpu->mem[cpu->PC] | ((uint16_t)cpu->mem[(cpu->PC+1)&MEM_MASK]<<8); cpu->ADDR_LATCH = a; cpu->DATA_LATCH = cpu->mem[a]; cpu->A = cpu->mem[a]; cpu->PC = (cpu->PC + 2) & MEM_MASK; cpu->changed_mask |= BLK_ACC | BLK_ADDRBUF | BLK_DATABUF; break; }
         case 0x34: snprintf(buf, len, "INR M"); break;
         case 0x36: snprintf(buf, len, "MVI M, %02XH", d1); break;
         case 0x3E: snprintf(buf, len, "MVI A, %02XH", d1); break;
@@ -115,6 +117,8 @@ static void build_microsteps(CPU8080 *cpu) {
             add_u(cpu, "M3: READ HIGH (W)", "PC+2 -> AddrBuf; High Byte -> WZ.W -> Reg/PC",
                   BLK_PC | BLK_ADDRBUF | BLK_DATABUF | BLK_IBUS | BLK_WZ | BLK_HL | BLK_SP, STB_DBIN | STB_PC_INC, d2, true, 3);
             break;
+        case 0x32: { uint16_t a = (uint16_t)cpu->mem[cpu->PC] | ((uint16_t)cpu->mem[(cpu->PC+1)&MEM_MASK]<<8); cpu->ADDR_LATCH = a; cpu->DATA_LATCH = cpu->A; cpu->mem[a] = cpu->A; cpu->PC = (cpu->PC + 2) & MEM_MASK; cpu->changed_mask |= BLK_ADDRBUF | BLK_DATABUF; break; }
+        case 0x3A: { uint16_t a = (uint16_t)cpu->mem[cpu->PC] | ((uint16_t)cpu->mem[(cpu->PC+1)&MEM_MASK]<<8); cpu->ADDR_LATCH = a; cpu->DATA_LATCH = cpu->mem[a]; cpu->A = cpu->mem[a]; cpu->PC = (cpu->PC + 2) & MEM_MASK; cpu->changed_mask |= BLK_ACC | BLK_ADDRBUF | BLK_DATABUF; break; }
         case 0x34:
             add_u(cpu, "M2: MEM READ (HL)", "HL -> AddrBuf; DBIN loads Mem[HL] -> TMP",
                   BLK_HL | BLK_ADDRBUF | BLK_DATABUF | BLK_IBUS | BLK_TMP, STB_DBIN, cpu->mem[hl & MEM_MASK], true, 3);
@@ -191,6 +195,8 @@ static void execute_architectural_op(CPU8080 *cpu) {
         case 0x21: cpu->Z = cpu->mem[cpu->PC & MEM_MASK]; cpu->W = cpu->mem[(cpu->PC + 1) & MEM_MASK]; cpu->L = cpu->Z; cpu->H = cpu->W; cpu->PC = (cpu->PC + 2) & MEM_MASK; cpu->changed_mask |= BLK_WZ | BLK_HL; break;
         case 0x23: { uint16_t n = hl + 1; cpu->H = n >> 8; cpu->L = n & 0xFF; cpu->changed_mask |= BLK_HL; break; }
         case 0x31: cpu->Z = cpu->mem[cpu->PC & MEM_MASK]; cpu->W = cpu->mem[(cpu->PC + 1) & MEM_MASK]; cpu->SP = (((uint16_t)cpu->W << 8) | cpu->Z) & MEM_MASK; cpu->PC = (cpu->PC + 2) & MEM_MASK; cpu->changed_mask |= BLK_WZ | BLK_SP; break;
+        case 0x32: { uint16_t a = (uint16_t)cpu->mem[cpu->PC] | ((uint16_t)cpu->mem[(cpu->PC+1)&MEM_MASK]<<8); cpu->ADDR_LATCH = a; cpu->DATA_LATCH = cpu->A; cpu->mem[a] = cpu->A; cpu->PC = (cpu->PC + 2) & MEM_MASK; cpu->changed_mask |= BLK_ADDRBUF | BLK_DATABUF; break; }
+        case 0x3A: { uint16_t a = (uint16_t)cpu->mem[cpu->PC] | ((uint16_t)cpu->mem[(cpu->PC+1)&MEM_MASK]<<8); cpu->ADDR_LATCH = a; cpu->DATA_LATCH = cpu->mem[a]; cpu->A = cpu->mem[a]; cpu->PC = (cpu->PC + 2) & MEM_MASK; cpu->changed_mask |= BLK_ACC | BLK_ADDRBUF | BLK_DATABUF; break; }
         case 0x34: { uint8_t old = cpu->mem[hl & MEM_MASK], res = old + 1; cpu->TMP = old; cpu->ADDR_LATCH = hl; cpu->DATA_LATCH = res; cpu->mem[hl & MEM_MASK] = res; cpu->AC = ((old & 0x0F) + 1) > 0x0F; update_szp(cpu, res); cpu->changed_mask |= BLK_TMP | BLK_FLAGS | BLK_DATABUF; break; }
         case 0x36: cpu->TMP = cpu->mem[cpu->PC & MEM_MASK]; cpu->ADDR_LATCH = hl; cpu->DATA_LATCH = cpu->TMP; cpu->mem[hl & MEM_MASK] = cpu->TMP; cpu->PC = (cpu->PC + 1) & MEM_MASK; cpu->changed_mask |= BLK_TMP | BLK_DATABUF; break;
         case 0x3E: cpu->A = cpu->mem[cpu->PC & MEM_MASK]; cpu->DATA_LATCH = cpu->A; cpu->PC = (cpu->PC + 1) & MEM_MASK; cpu->changed_mask |= BLK_ACC; break;

@@ -58,12 +58,6 @@ static void draw_box(SDL_Renderer *ren, TTF_Font *f1, TTF_Font *f2, SDL_Rect box
     }
 }
 
-static void draw_reg_strobe_row(SDL_Renderer *ren, TTF_Font *f_bd, int x, int y, int w, int h,
-                                const char *reg_txt, const char *stb_txt, bool reg_hi, bool stb_on) {
-    SDL_Color c_reg = reg_hi ? (SDL_Color){ 80, 225, 135, 255 } : (SDL_Color){ 255, 195, 50, 255 };
-    draw_box(ren, f_bd, NULL, (SDL_Rect){ x, y, w - 88, h }, reg_txt, NULL, reg_hi || stb_on, c_reg);
-    draw_box(ren, f_bd, NULL, (SDL_Rect){ x + w - 82, y, 82, h }, stb_txt, NULL, stb_on, (SDL_Color){ 255, 100, 80, 255 });
-}
 
 static void byte_to_bin(uint8_t val, char *out) {
     for (int i = 7; i >= 0; i--) out[7 - i] = ((val >> i) & 1) ? '1' : '0';

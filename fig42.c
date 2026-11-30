@@ -100,7 +100,7 @@ static void draw_eprom_and_ram(SDL_Renderer *ren, TTF_Font *f_sm, TTF_Font *f_bd
         const char *p = (strlen(raw) > 15) ? raw + 15 : raw;
         snprintf(mnem, sizeof(mnem), "%.14s", p);
         for (int k = 13; k >= 0 && mnem[k] == ' '; k--) mnem[k] = '\0';
-        const char *txt = cpu->line_comment[addr] ? cpu->line_comment[addr] : mnem;
+        const char *txt = cpu->line_comment[addr][0] ? cpu->line_comment[addr] : mnem;
         snprintf(line, sizeof(line), "%c%04XH  %.18s", (row == 0) ? '>' : ' ', addr, txt);
         txt_at(ren, f_sm, line, 26, 98 + row * 36, (row == 0) ? (SDL_Color){ 110, 255, 165, 255 } : (SDL_Color){ 210, 220, 235, 255 });
         uint8_t op = cpu->mem[addr];
