@@ -158,6 +158,7 @@ static void build_microsteps(CPU8080 *cpu) {
             break;
         case 0xB7: update_szp(cpu, cpu->A); cpu->CY = false; cpu->AC = false; break;
         case 0xB7: update_szp(cpu, cpu->A); cpu->CY = false; cpu->AC = false; break;
+        case 0xB7: update_szp(cpu, cpu->A); cpu->CY = false; cpu->AC = false; break;
         case 0xC1: case 0xC9: case 0xE1: case 0xF1:
             add_u(cpu, "M2/M3: POP REG", "SP -> AddrBuf; DBIN pops Stack -> Pair/PC",
                   BLK_SP | BLK_ADDRBUF | BLK_DATABUF | BLK_IBUS | BLK_PC | BLK_ACC | BLK_BC | BLK_HL, STB_DBIN, cpu->mem[cpu->SP & MEM_MASK], true, 6);
@@ -202,6 +203,7 @@ static void execute_architectural_op(CPU8080 *cpu) {
         case 0x77: cpu->ADDR_LATCH = hl; cpu->DATA_LATCH = cpu->A; cpu->mem[hl & MEM_MASK] = cpu->A; cpu->changed_mask |= BLK_DATABUF; break;
         case 0x78: cpu->A = cpu->B; cpu->changed_mask |= BLK_ACC; break;
         case 0x7E: cpu->ADDR_LATCH = hl; cpu->A = cpu->mem[hl & MEM_MASK]; cpu->DATA_LATCH = cpu->A; cpu->changed_mask |= BLK_ACC; break;
+        case 0xB7: update_szp(cpu, cpu->A); cpu->CY = false; cpu->AC = false; break;
         case 0xB7: update_szp(cpu, cpu->A); cpu->CY = false; cpu->AC = false; break;
         case 0xB7: update_szp(cpu, cpu->A); cpu->CY = false; cpu->AC = false; break;
         case 0xC1: { uint16_t v = pop16(cpu); cpu->C = v & 0xFF; cpu->B = v >> 8; cpu->changed_mask |= BLK_BC | BLK_SP; break; }
