@@ -1,12 +1,17 @@
-; --- DECLARED BIT MASKS & CONSTANTS (EQU) ---
-cents5  EQU  01H        ; D0: Nickel = 5c
-cents10 EQU  02H        ; D1: Dime = 10c
-cents25 EQU  04H        ; D2: Quarter = 25c
-buck    EQU  08H        ; D3: Dollar = 100c
-cola    EQU  10H        ; D4: Select Cola
-lemon   EQU  20H        ; D5: Select Lemon
-rootb   EQU  40H        ; D6: Select Root Beer
-coinret EQU  80H        ; D7: Coin Return
+; --- DECLARED INPUT & OUTPUT BIT MASKS (EQU) ---
+cents5  EQU  01H        ; In D0: Nickel = 5c
+cents10 EQU  02H        ; In D1: Dime = 10c
+cents25 EQU  04H        ; In D2: Quarter = 25c
+buck    EQU  08H        ; In D3: Dollar = 100c
+cola    EQU  10H        ; In D4: Select Cola
+lemon   EQU  20H        ; In D5: Select Lemon
+rootb   EQU  40H        ; In D6: Select Root Beer
+selmask EQU  70H        ; In D4-D6: Any Drink Mask
+coinret EQU  80H        ; In D7: Coin Return
+disp    EQU  01H        ; Out D0: Dispense Solenoid
+ret5    EQU  10H        ; Out D4: Return Nickel (5c)
+ret10   EQU  20H        ; Out D5: Return Dime (10c)
+ret25   EQU  40H        ; Out D6: Return Quarter (25c)
 price   EQU  32H        ; Vend Price = 50c
 stack   EQU  0FFFFH     ; Top of 64K Stack
 
@@ -22,7 +27,7 @@ change  EQU  8004H
 0008: C3 40 00          ; JMP  ticktok
 0010: C3 68 00          ; JMP  newcoin
 
-; --- RST 1: 1-MIN CLOCK (0040H) ---
+; --- RST 1 HANDLER: 1-MIN CLOCK (0040H) ---
 ticktok 0040: F5        ; PUSH PSW
 0041: E5                ; PUSH H
 0042: 21 00 80          ; LXI  H, minutes
@@ -42,7 +47,7 @@ rtcdone 005B: E1        ; POP  H
 005D: FB                ; EI
 005E: C9                ; RET
 
-; --- RST 2: COIN & BUTTON HANDLER (0068H) ---
+; --- RST 2 HANDLER: COIN & BUTTON ISR (0068H) ---
 newcoin 0068: F5        ; PUSH PSW
 0069: C5                ; PUSH B
 006A: E5                ; PUSH H
@@ -75,47 +80,57 @@ dollar  0092: 78        ; MOV  A, B
 009B: 77                ; MOV  M, A
 btnchk  009D: 78        ; MOV  A, B
 009E: E6 80             ; ANI  coinret
-00A0: C2 D0 00          ; JNZ  refund
+00A0: C2 CC 00          ; JNZ  refund
 00A3: 78                ; MOV  A, B
-00A4: E6 70             ; ANI  70H
-00A6: CA 0D 01          ; JZ   coindon
+00A4: E6 70             ; ANI  selmask
+00A6: CA 14 01          ; JZ   coindon
 00A9: 32 03 80          ; STA  flavor
 00AC: 7E                ; MOV  A, M
 00AD: FE 32             ; CPI  price
-00AF: DA 0D 01          ; JC   coindon
+00AF: DA 14 01          ; JC   coindon
 vend    00B2: D6 32     ; SUI  price
 00B4: 77                ; MOV  M, A
-00B5: 3A 03 80          ; LDA  flavor
-00B8: D3 00             ; OUT  00H
-00BA: 7E                ; MOV  A, M
-00BB: 32 04 80          ; STA  change
-00BE: 36 00             ; MVI  M, 00H
-00C0: C3 D8 00          ; JMP  makchg
-refund  00D0: 7E        ; MOV  A, M
-00D1: 32 04 80          ; STA  change
-00D4: 36 00             ; MVI  M, 00H
-makchg  00D8: 3A 04 80  ; LDA  change
-00DB: FE 19             ; CPI  19H
-chg10   00EC: FE 0A     ; CPI  0AH
-00EE: DA FE 00          ; JC   chg05
-00F1: D6 0A             ; SUI  0AH
-00F3: 32 04 80          ; STA  change
-00F6: 3E 20             ; MVI  A, 20H
-00F8: D3 00             ; OUT  00H
-00FA: C3 D8 00          ; JMP  makchg
-chg05   00FE: FE 05     ; CPI  05H
-0100: DA 0D 01          ; JC   coindon
-0103: D6 05             ; SUI  05H
-0105: 32 04 80          ; STA  change
-0108: 3E 10             ; MVI  A, 10H
-010A: D3 00             ; OUT  00H
-coindon 010D: E1        ; POP  H
-010E: C1                ; POP  B
-010F: F1                ; POP  PSW
-0110: FB                ; EI
-0111: C9                ; RET
+00B5: 3E 01             ; MVI  A, disp
+00B7: D3 00             ; OUT  00H
+00B9: 00 00             ; NOP
+00BB: 7E                ; MOV  A, M
+00BC: 32 04 80          ; STA  change
+00BF: 36 00             ; MVI  M, 00H
+00C1: C3 D4 00          ; JMP  makchg
+refund  00CC: 7E        ; MOV  A, M
+00CD: 32 04 80          ; STA  change
+00D0: 36 00             ; MVI  M, 00H
+makchg  00D4: 3A 04 80  ; LDA  change
+00D7: FE 19             ; CPI  19H
+00D9: DA E8 00          ; JC   chg10
+00DC: D6 19             ; SUI  19H
+00DE: 32 04 80          ; STA  change
+00E1: 3E 40             ; MVI  A, ret25
+00E3: D3 00             ; OUT  00H
+00E5: C3 D4 00          ; JMP  makchg
+chg10   00E8: FE 0A     ; CPI  0AH
+00EA: DA FA 00          ; JC   chg05
+00ED: D6 0A             ; SUI  0AH
+00EF: 32 04 80          ; STA  change
+00F2: 3E 20             ; MVI  A, ret10
+00F4: D3 00             ; OUT  00H
+00F6: C3 D4 00          ; JMP  makchg
+chg05   00FA: FE 05     ; CPI  05H
+00FC: DA 0A 01          ; JC   doneout
+00FF: D6 05             ; SUI  05H
+0101: 32 04 80          ; STA  change
+0104: 3E 10             ; MVI  A, ret5
+0106: D3 00             ; OUT  00H
+0108: C3 D4 00          ; JMP  makchg
+doneout 010A: 3E 00     ; MVI  A, 00H
+010C: D3 00             ; OUT  00H
+coindon 0114: E1        ; POP  H
+0115: C1                ; POP  B
+0116: F1                ; POP  PSW
+0117: FB                ; EI
+0118: C9                ; RET
 
-; --- MAIN INIT (0200H) ---
+; --- MAIN INIT & HALT IDLE LOOP (0200H) ---
 init    0200: 31 FF FF  ; LXI  SP, stack
 0203: 3E 00             ; MVI  A, 00H
 0205: D3 00             ; OUT  00H
