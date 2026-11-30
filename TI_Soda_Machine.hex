@@ -1,12 +1,17 @@
-; --- DECLARED BIT MASKS & CONSTANTS (EQU) ---
-cents5  EQU  01H        ; D0: Nickel = 5c
-cents10 EQU  02H        ; D1: Dime = 10c
-cents25 EQU  04H        ; D2: Quarter = 25c
-buck    EQU  08H        ; D3: Dollar = 100c
-cola    EQU  10H        ; D4: Select Cola
-lemon   EQU  20H        ; D5: Select Lemon
-rootb   EQU  40H        ; D6: Select Root Beer
-coinret EQU  80H        ; D7: Coin Return
+; --- DECLARED INPUT & OUTPUT BIT MASKS (EQU) ---
+cents5  EQU  01H        ; In D0: Nickel = 5c
+cents10 EQU  02H        ; In D1: Dime = 10c
+cents25 EQU  04H        ; In D2: Quarter = 25c
+buck    EQU  08H        ; In D3: Dollar = 100c
+cola    EQU  10H        ; In D4: Select Cola
+lemon   EQU  20H        ; In D5: Select Lemon
+rootb   EQU  40H        ; In D6: Select Root Beer
+selmask EQU  70H        ; In D4-D6: Any Drink Mask
+coinret EQU  80H        ; In D7: Coin Return
+disp    EQU  01H        ; Out D0: Dispense Solenoid
+ret5    EQU  10H        ; Out D4: Return Nickel (5c)
+ret10   EQU  20H        ; Out D5: Return Dime (10c)
+ret25   EQU  40H        ; Out D6: Return Quarter (25c)
 price   EQU  32H        ; Vend Price = 50c
 stack   EQU  0FFFFH     ; Top of 64K Stack
 
@@ -59,7 +64,7 @@ btnchk  007E: 78        ; MOV  A, B
 007F: E6 80             ; ANI  coinret
 0081: C2 A8 00          ; JNZ  refund
 0084: 78                ; MOV  A, B
-0085: E6 70             ; ANI  70H
+0085: E6 70             ; ANI  selmask
 0087: CA 48 00          ; JZ   poll
 008A: 32 03 80          ; STA  flavor
 008D: 7E                ; MOV  A, M
@@ -67,63 +72,41 @@ btnchk  007E: 78        ; MOV  A, B
 0090: DA 48 00          ; JC   poll
 vend    0093: D6 32     ; SUI  price
 0095: 77                ; MOV  M, A
-0096: 3A 03 80          ; LDA  flavor
-0099: D3 00             ; OUT  00H
-009B: 7E                ; MOV  A, M
-009C: 32 04 80          ; STA  change
-009F: 36 00             ; MVI  M, 00H
+0096: 3E 01             ; MVI  A, disp
+0098: D3 00             ; OUT  00H
+009A: 00 00             ; NOP
+009C: 7E                ; MOV  A, M
+009D: 32 04 80          ; STA  change
+00A0: 36 00             ; MVI  M, 00H
+00A2: C3 B0 00          ; JMP  makchg
+refund  00A8: 7E        ; MOV  A, M
+00A9: 32 04 80          ; STA  change
+00AC: 36 00             ; MVI  M, 00H
 makchg  00B0: 3A 04 80  ; LDA  change
 00B3: FE 19             ; CPI  19H
 00B5: DA C4 00          ; JC   chg10
 00B8: D6 19             ; SUI  19H
 00BA: 32 04 80          ; STA  change
-00BD: 3E 40             ; MVI  A, 40H
+00BD: 3E 40             ; MVI  A, ret25
 00BF: D3 00             ; OUT  00H
 00C1: C3 B0 00          ; JMP  makchg
 chg10   00C4: FE 0A     ; CPI  0AH
 00C6: DA D6 00          ; JC   chg05
 00C9: D6 0A             ; SUI  0AH
 00CB: 32 04 80          ; STA  change
-00CE: 3E 20             ; MVI  A, 20H
+00CE: 3E 20             ; MVI  A, ret10
 00D0: D3 00             ; OUT  00H
 00D2: C3 B0 00          ; JMP  makchg
 chg05   00D6: FE 05     ; CPI  05H
 00D8: DA E6 00          ; JC   doneout
 00DB: D6 05             ; SUI  05H
 00DD: 32 04 80          ; STA  change
-00E0: 3E 10             ; MVI  A, 10H
+00E0: 3E 10             ; MVI  A, ret5
 00E2: D3 00             ; OUT  00H
 00E4: C3 B0 00          ; JMP  makchg
 doneout 00E6: 3E 00     ; MVI  A, 00H
 00E8: D3 00             ; OUT  00H
 00EA: C3 48 00          ; JMP  poll
-
-; --- TRAILING RTC INTERRUPT HANDLER (0120H) ---
-ticktok 0120: F5        ; PUSH PSW
-0121: E5                ; PUSH H
-0122: 21 00 80          ; LXI  H, minutes
-0125: 34                ; INR  M
-0126: 7E                ; MOV  A, M
-0127: FE 3C             ; CPI  3CH
-0129: C2 3B 01          ; JNZ  rtcdone
-012C: 36 00             ; MVI  M, 00H
-012E: 23                ; INX  H
-0130: 34                ; INR  M
-0131: 7E                ; MOV  A, M
-0132: FE 18             ; CPI  18H
-0134: C2 3B 01          ; JNZ  rtcdone
-0137: 36 00             ; MVI  M, 00H
-rtcdone 013B: E1        ; POP  H
-013C: F1                ; POP  PSW
-013D: FB                ; EI
-013E: C9                ; RET
-
-; --- RAM VARIABLES (8000H+) ---
-minutes 8000: 3A        ; 58
-hours   8001: 0B        ; 11
-coins   8002: 00        ; 00
-flavor  8003: 00        ; 00
-change  8004: 00        ; 00
 
 ; --- TRAILING RTC INTERRUPT HANDLER (0120H) ---
 ticktok 0120: F5        ; PUSH PSW

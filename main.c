@@ -157,6 +157,7 @@ int main(int argc, char *argv[]) {
             SDL_SetRenderDrawColor(ren1, c_border.r, c_border.g, c_border.b, 255);
             SDL_RenderDrawRect(ren1, panels[i]);
             draw_text(ren1, font_hdr, titles[i], panels[i]->x + 12, top_y + 10, c_title);
+        char rtc1; snprintf(rtc1, sizeof(rtc1), "RTC %02d:%02d", cpu.mem[0x8001], cpu.mem[0x8000]); draw_text(ren1, font_hdr, rtc1, 1455, top_y + 10, c_flag_on);
         }
 
         int ry = top_y + 46;
