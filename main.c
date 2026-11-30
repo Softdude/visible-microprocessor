@@ -89,7 +89,6 @@ int main(int argc, char *argv[]) {
 
     int num_disp = SDL_GetNumVideoDisplays();
     int disp2 = (num_disp > 1) ? 1 : 0;
-    int disp2 = (num_disp > 1) ? 1 : 0;
     SDL_Window *win1 = SDL_CreateWindow("8080 Memory, Unified Code & Stack (Left)",
                                         SDL_WINDOWPOS_CENTERED_DISPLAY(disp2), SDL_WINDOWPOS_CENTERED_DISPLAY(disp2),
                                         1600, 900, SDL_WINDOW_FULLSCREEN_DESKTOP);

@@ -53,7 +53,6 @@ void format_mem_row(const CPU8080 *cpu, uint16_t addr, char *buf, size_t len) {
         case 0x77: snprintf(buf, len, "MOV M, A"); break;
         case 0x78: snprintf(buf, len, "MOV A, B"); break;
         case 0x7E: snprintf(buf, len, "MOV A, M"); break;
-        case 0xB7: update_szp(cpu, cpu->A); cpu->CY = false; cpu->AC = false; break;
         case 0xC1: snprintf(buf, len, "POP B"); break;
         case 0xC2: snprintf(buf, len, "JNZ %04XH", w); break;
         case 0xC3: snprintf(buf, len, "JMP %04XH", w); break;
@@ -156,9 +155,6 @@ static void build_microsteps(CPU8080 *cpu) {
             add_u(cpu, "M2/M3: PUSH REG", "SP-2 -> AddrBuf; WR' pushes Pair to Stack",
                   BLK_SP | BLK_ADDRBUF | BLK_DATABUF | BLK_IBUS | BLK_ACC | BLK_BC | BLK_HL, STB_WR, cpu->A, true, 6);
             break;
-        case 0xB7: update_szp(cpu, cpu->A); cpu->CY = false; cpu->AC = false; break;
-        case 0xB7: update_szp(cpu, cpu->A); cpu->CY = false; cpu->AC = false; break;
-        case 0xB7: update_szp(cpu, cpu->A); cpu->CY = false; cpu->AC = false; break;
         case 0xC1: case 0xC9: case 0xE1: case 0xF1:
             add_u(cpu, "M2/M3: POP REG", "SP -> AddrBuf; DBIN pops Stack -> Pair/PC",
                   BLK_SP | BLK_ADDRBUF | BLK_DATABUF | BLK_IBUS | BLK_PC | BLK_ACC | BLK_BC | BLK_HL, STB_DBIN, cpu->mem[cpu->SP & MEM_MASK], true, 6);
@@ -203,8 +199,6 @@ static void execute_architectural_op(CPU8080 *cpu) {
         case 0x77: cpu->ADDR_LATCH = hl; cpu->DATA_LATCH = cpu->A; cpu->mem[hl & MEM_MASK] = cpu->A; cpu->changed_mask |= BLK_DATABUF; break;
         case 0x78: cpu->A = cpu->B; cpu->changed_mask |= BLK_ACC; break;
         case 0x7E: cpu->ADDR_LATCH = hl; cpu->A = cpu->mem[hl & MEM_MASK]; cpu->DATA_LATCH = cpu->A; cpu->changed_mask |= BLK_ACC; break;
-        case 0xB7: update_szp(cpu, cpu->A); cpu->CY = false; cpu->AC = false; break;
-        case 0xB7: update_szp(cpu, cpu->A); cpu->CY = false; cpu->AC = false; break;
         case 0xB7: update_szp(cpu, cpu->A); cpu->CY = false; cpu->AC = false; break;
         case 0xC1: { uint16_t v = pop16(cpu); cpu->C = v & 0xFF; cpu->B = v >> 8; cpu->changed_mask |= BLK_BC | BLK_SP; break; }
         case 0xC2: cpu->Z = cpu->mem[cpu->PC & MEM_MASK]; cpu->W = cpu->mem[(cpu->PC + 1) & MEM_MASK]; cpu->PC = (cpu->PC + 2) & MEM_MASK; if (!cpu->Z_FLAG) cpu->PC = (((uint16_t)cpu->W << 8) | cpu->Z) & MEM_MASK; cpu->changed_mask |= BLK_WZ; break;
