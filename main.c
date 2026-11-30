@@ -3,6 +3,8 @@
 #include <SDL2/SDL.h>
 #include <SDL2/SDL_ttf.h>
 #include <stdio.h>
+#include <dirent.h>
+#include <string.h>
 
 #define ROWS_PER_COL 20
 
@@ -68,7 +70,21 @@ static void byte_to_bin(uint8_t val, char *out) {
     out[8] = '\0';
 }
 
-int main(void) {
+static char active_hex[128] = "TI_Soda_Machine.hex";
+static void cycle_hex_file(void) {
+    DIR *d = opendir("."); if (!d) return;
+    char list[32][128]; int n = 0; struct dirent *ent;
+    while ((ent = readdir(d)) && n < 32) {
+        size_t l = strlen(ent->d_name);
+        if (l > 4 && strcmp(ent->d_name + l - 4, ".hex") == 0) snprintf(list[n++], 128, "%s", ent->d_name);
+    }
+    closedir(d); if (n == 0) return;
+    int cur = -1;
+    for (int i = 0; i < n; i++) if (strcmp(list[i], active_hex) == 0) cur = i;
+    snprintf(active_hex, sizeof(active_hex), "%s", list[(cur + 1) % n]);
+}
+int main(int argc, char *argv[]) {
+    if (argc > 1) snprintf(active_hex, sizeof(active_hex), "%s", argv[1]);
     if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_TIMER) != 0 || TTF_Init() != 0) return 1;
 
     int num_disp = SDL_GetNumVideoDisplays();
@@ -89,7 +105,7 @@ int main(void) {
     TTF_Font *font_hdr = TTF_OpenFont(FONT_BOLD_PATH, 17), *font_clk = TTF_OpenFont(FONT_BOLD_PATH, 24);
 
     CPU8080 cpu;
-    load_program_file(&cpu, "program.hex");
+    load_program_file(&cpu, active_hex);
 
     bool running = true, auto_run = false, micro_mode = true, port_int_en = true, show_hw_view = false, strobe_beat = false; uint32_t flash_ms = 0;
     uint32_t last_step_ms = SDL_GetTicks(), last_rtc_ms = SDL_GetTicks();
@@ -109,7 +125,8 @@ int main(void) {
                 else if (k == SDLK_TAB) show_hw_view = !show_hw_view; else if (k == SDLK_m) micro_mode = !micro_mode;
                 else if (k == SDLK_i) port_int_en = !port_int_en;
                 else if (k == SDLK_t) cpu.pending_rst1 = true;
-                else if (k == SDLK_l || k == SDLK_BACKSPACE) { load_program_file(&cpu, "program.hex"); last_rtc_ms = SDL_GetTicks(); }
+                else if (k == SDLK_f) { cycle_hex_file(); load_program_file(&cpu, active_hex); last_rtc_ms = SDL_GetTicks(); }
+                else if (k == SDLK_l || k == SDLK_BACKSPACE) { load_program_file(&cpu, active_hex); last_rtc_ms = SDL_GetTicks(); }
                 else if (k >= SDLK_1 && k <= SDLK_8) {
                     cpu.IN_PORT |= (1 << (k - SDLK_1));
                     if (port_int_en) cpu.pending_rst2 = true;
@@ -132,7 +149,7 @@ int main(void) {
         int top_y = 16, col_h = 830, row_h = 34;
         SDL_Rect p_cpu = { 18, top_y, 430, col_h }, p_mem = { 464, top_y, 760, col_h }, p_stk = { 1240, top_y, 342, col_h };
         SDL_Rect *panels[] = { &p_cpu, &p_mem, &p_stk };
-        const char *titles[] = { "INTEL 8080 PROCESSOR & I/O PORTS", "RAM: ADDR | BINARY | HEX | MNEMONIC / VAR", "HARDWARE STACK (07FFH)" };
+        const char *titles[] = { active_hex, "RAM: ADDR | BINARY | HEX | MNEMONIC / VAR", "HARDWARE STACK (07FFH)" };
 
         for (int i = 0; i < 3; i++) {
             SDL_SetRenderDrawColor(ren1, c_panel.r, c_panel.g, c_panel.b, 255);
