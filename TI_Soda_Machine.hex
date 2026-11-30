@@ -124,3 +124,30 @@ hours   8001: 0B        ; 11
 coins   8002: 00        ; 00
 flavor  8003: 00        ; 00
 change  8004: 00        ; 00
+
+; --- TRAILING RTC INTERRUPT HANDLER (0120H) ---
+ticktok 0120: F5        ; PUSH PSW
+0121: E5                ; PUSH H
+0122: 21 00 80          ; LXI  H, minutes
+0125: 34                ; INR  M
+0126: 7E                ; MOV  A, M
+0127: FE 3C             ; CPI  3CH
+0129: C2 3B 01          ; JNZ  rtcdone
+012C: 36 00             ; MVI  M, 00H
+012E: 23                ; INX  H
+0130: 34                ; INR  M
+0131: 7E                ; MOV  A, M
+0132: FE 18             ; CPI  18H
+0134: C2 3B 01          ; JNZ  rtcdone
+0137: 36 00             ; MVI  M, 00H
+rtcdone 013B: E1        ; POP  H
+013C: F1                ; POP  PSW
+013D: FB                ; EI
+013E: C9                ; RET
+
+; --- RAM VARIABLES (8000H+) ---
+minutes 8000: 3A        ; 58
+hours   8001: 0B        ; 11
+coins   8002: 00        ; 00
+flavor  8003: 00        ; 00
+change  8004: 00        ; 00
