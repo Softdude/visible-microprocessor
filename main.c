@@ -107,7 +107,7 @@ int main(int argc, char *argv[]) {
     CPU8080 cpu;
     load_program_file(&cpu, active_hex);
 
-    bool running = true, auto_run = false, micro_mode = true, port_int_en = true, show_hw_view = false, strobe_beat = false; uint32_t flash_ms = 0;
+    bool running = true, auto_run = false, micro_mode = true, port_int_en = (strstr(active_hex, "dual") != NULL), show_hw_view = false, strobe_beat = false; uint32_t flash_ms = 0;
     uint32_t last_step_ms = SDL_GetTicks(), last_rtc_ms = SDL_GetTicks();
     SDL_Color c_bg = { 18, 22, 28, 255 }, c_panel = { 26, 31, 40, 255 }, c_border = { 65, 75, 92, 255 };
     SDL_Color c_title = { 110, 200, 255, 255 }, c_text = { 225, 232, 240, 255 }, c_muted = { 130, 142, 160, 255 };
@@ -125,7 +125,7 @@ int main(int argc, char *argv[]) {
                 else if (k == SDLK_TAB) show_hw_view = !show_hw_view; else if (k == SDLK_m) micro_mode = !micro_mode;
                 else if (k == SDLK_i) port_int_en = !port_int_en;
                 else if (k == SDLK_t) cpu.pending_rst1 = true;
-                else if (k == SDLK_f) { cycle_hex_file(); load_program_file(&cpu, active_hex); last_rtc_ms = SDL_GetTicks(); }
+                else if (k == SDLK_f) { cycle_hex_file(); port_int_en = (strstr(active_hex, "dual") != NULL); load_program_file(&cpu, active_hex); last_rtc_ms = SDL_GetTicks(); }
                 else if (k == SDLK_l || k == SDLK_BACKSPACE) { load_program_file(&cpu, active_hex); last_rtc_ms = SDL_GetTicks(); }
                 else if (k >= SDLK_1 && k <= SDLK_8) {
                     cpu.IN_PORT |= (1 << (k - SDLK_1));
