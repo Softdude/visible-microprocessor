@@ -89,14 +89,14 @@ int main(int argc, char *argv[]) {
 
     int num_disp = SDL_GetNumVideoDisplays();
     SDL_Window *win1 = SDL_CreateWindow("8080 Memory, Unified Code & Stack (Left)",
-                                        SDL_WINDOWPOS_CENTERED_DISPLAY(0), SDL_WINDOWPOS_CENTERED_DISPLAY(0),
+                                        SDL_WINDOWPOS_CENTERED_DISPLAY(disp2), SDL_WINDOWPOS_CENTERED_DISPLAY(disp2),
                                         1600, 900, SDL_WINDOW_FULLSCREEN_DESKTOP);
     SDL_Renderer *ren1 = SDL_CreateRenderer(win1, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
     SDL_RenderSetLogicalSize(ren1, 1600, 900);
 
     int disp2 = (num_disp > 1) ? 1 : 0;
     SDL_Window *win2 = SDL_CreateWindow("Intel 8080 Fig 4-2 TTL Block Diagram (Right)",
-                                        SDL_WINDOWPOS_CENTERED_DISPLAY(disp2), SDL_WINDOWPOS_CENTERED_DISPLAY(disp2),
+                                        SDL_WINDOWPOS_CENTERED_DISPLAY(0), SDL_WINDOWPOS_CENTERED_DISPLAY(0),
                                         1920, 1000, SDL_WINDOW_FULLSCREEN_DESKTOP);
     SDL_Renderer *ren2 = SDL_CreateRenderer(win2, -1, SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC);
     SDL_RenderSetLogicalSize(ren2, 1920, 1000);
