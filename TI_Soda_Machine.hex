@@ -72,10 +72,6 @@ vend    0093: D6 32     ; SUI  price
 009B: 7E                ; MOV  A, M
 009C: 32 04 80          ; STA  change
 009F: 36 00             ; MVI  M, 00H
-00A1: C3 B0 00          ; JMP  makchg
-refund  00A8: 7E        ; MOV  A, M
-00A9: 32 04 80          ; STA  change
-00AC: 36 00             ; MVI  M, 00H
 makchg  00B0: 3A 04 80  ; LDA  change
 00B3: FE 19             ; CPI  19H
 00B5: DA C4 00          ; JC   chg10
@@ -92,12 +88,15 @@ chg10   00C4: FE 0A     ; CPI  0AH
 00D0: D3 00             ; OUT  00H
 00D2: C3 B0 00          ; JMP  makchg
 chg05   00D6: FE 05     ; CPI  05H
-00D8: DA 48 00          ; JC   poll
+00D8: DA E6 00          ; JC   doneout
 00DB: D6 05             ; SUI  05H
 00DD: 32 04 80          ; STA  change
 00E0: 3E 10             ; MVI  A, 10H
 00E2: D3 00             ; OUT  00H
-00E4: C3 48 00          ; JMP  poll
+00E4: C3 B0 00          ; JMP  makchg
+doneout 00E6: 3E 00     ; MVI  A, 00H
+00E8: D3 00             ; OUT  00H
+00EA: C3 48 00          ; JMP  poll
 
 ; --- TRAILING RTC INTERRUPT HANDLER (0120H) ---
 ticktok 0120: F5        ; PUSH PSW

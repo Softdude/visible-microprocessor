@@ -12,7 +12,7 @@ static void push16(CPU8080 *c, uint16_t v) { c->SP=(c->SP-1)&MEM_MASK; c->mem[c-
 static uint16_t pop16(CPU8080 *c) { uint16_t l=c->mem[c->SP]; c->SP=(c->SP+1)&MEM_MASK; uint16_t h=c->mem[c->SP]; c->SP=(c->SP+1)&MEM_MASK; return (h<<8)|l; }
 bool load_program_file(CPU8080 *cpu, const char *filename) {
     memset(cpu, 0, sizeof(CPU8080));
-    cpu->SP = STACK_TOP; cpu->PC = ADDR_RST0;
+    cpu->SP = 0x0000; cpu->PC = ADDR_RST0;
     FILE *fp = fopen(filename, "r");
     if (!fp) return false;
     char line[128];
